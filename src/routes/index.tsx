@@ -786,7 +786,7 @@ function Team() {
     { role: "Vice President", name: "Alexandr Saharov", linkedin: "https://www.linkedin.com/in/alexandr-saharov-48a532319/", photo: alexandrPhoto },
     { role: "Head of Financial Advisory", name: "Denys Suk", linkedin: "https://www.linkedin.com/in/denys-suk-727b6839a/", photo: denysPhoto },
     { role: "Analyst", name: "Nohamin Melesse", linkedin: "https://www.linkedin.com/in/nohaminmelesse/", photo: nohaminPhoto },
-    { role: "M&A Analyst", name: "Konrad Magda", linkedin: "#", photo: konradPhoto },
+    { role: "M&A Analyst", name: "Konrad Magda", linkedin: "https://www.linkedin.com/in/konrad-magda-598536316/", photo: konradPhoto },
   ];
 
   const { trackRef, atStart, atEnd, go, carouselProps } = useCarouselTrack(24);
