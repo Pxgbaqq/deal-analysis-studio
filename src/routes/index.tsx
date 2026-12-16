@@ -28,6 +28,7 @@ import dmytroPhoto from "@/assets/dmytro.png";
 import alexandrPhoto from "@/assets/alexandr.png";
 import denysPhoto from "@/assets/denys.jpg";
 import nohaminPhoto from "@/assets/nohamin.png";
+import konradPhoto from "@/assets/konrad.png";
 import heroBg from "@/assets/hero-bg.jpg";
 import amdRambusReport from "@/assets/amd-rambus-merger-analysis.pdf.asset.json";
 
@@ -441,6 +442,126 @@ function Process() {
   );
 }
 
+/* ---------------- Horizontal carousel ---------------- */
+function useCarouselTrack(gap: number) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const drag = useRef({ active: false, startX: 0, startLeft: 0, moved: false });
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+
+  const sync = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    setAtStart(el.scrollLeft <= 4);
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    sync();
+    el.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => {
+      el.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, []);
+
+  const go = (dir: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const card = el.firstElementChild as HTMLElement | null;
+    const step = card ? card.offsetWidth + gap : el.clientWidth * 0.8;
+    el.scrollBy({ left: dir * step, behavior: "smooth" });
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const el = trackRef.current;
+    if (!el) return;
+    drag.current = { active: true, startX: e.clientX, startLeft: el.scrollLeft, moved: false };
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!drag.current.active) return;
+    const el = trackRef.current;
+    if (!el) return;
+    const dx = e.clientX - drag.current.startX;
+    if (Math.abs(dx) > 4) {
+      drag.current.moved = true;
+      el.style.userSelect = "none";
+      window.getSelection()?.removeAllRanges();
+      el.scrollLeft = drag.current.startLeft - dx;
+    }
+  };
+
+  const endDrag = () => {
+    drag.current.active = false;
+    const el = trackRef.current;
+    if (el) el.style.userSelect = "";
+  };
+
+  const onClickCapture = (e: React.MouseEvent) => {
+    if (drag.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+      drag.current.moved = false;
+    }
+  };
+
+  return {
+    trackRef,
+    atStart,
+    atEnd,
+    go,
+    carouselProps: {
+      onPointerDown,
+      onPointerMove,
+      onPointerUp: endDrag,
+      onPointerLeave: endDrag,
+      onClickCapture,
+    },
+  };
+}
+
+function CarouselArrows({
+  label,
+  atStart,
+  atEnd,
+  onPrev,
+  onNext,
+}: {
+  label: string;
+  atStart: boolean;
+  atEnd: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <div className="hidden md:flex items-center gap-3 shrink-0">
+      <button
+        type="button"
+        aria-label={`Previous ${label}`}
+        onClick={onPrev}
+        disabled={atStart}
+        className="grid h-11 w-11 place-items-center border border-gold/40 text-gold transition-all duration-300 hover:bg-gold hover:text-navy-deep disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-gold"
+      >
+        <ChevronLeft size={18} strokeWidth={1.5} />
+      </button>
+      <button
+        type="button"
+        aria-label={`Next ${label}`}
+        onClick={onNext}
+        disabled={atEnd}
+        className="grid h-11 w-11 place-items-center border border-gold/40 text-gold transition-all duration-300 hover:bg-gold hover:text-navy-deep disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-gold"
+      >
+        <ChevronRight size={18} strokeWidth={1.5} />
+      </button>
+    </div>
+  );
+}
+
 /* ---------------- Projects (Live) ---------------- */
 type ProjectStatus = "live" | "early" | "completed";
 
@@ -496,71 +617,7 @@ function Projects() {
     },
   ];
 
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const drag = useRef({ active: false, startX: 0, startLeft: 0, moved: false });
-  const [atStart, setAtStart] = useState(true);
-  const [atEnd, setAtEnd] = useState(false);
-
-  const sync = () => {
-    const el = trackRef.current;
-    if (!el) return;
-    setAtStart(el.scrollLeft <= 4);
-    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
-  };
-
-  useEffect(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    sync();
-    el.addEventListener("scroll", sync, { passive: true });
-    window.addEventListener("resize", sync);
-    return () => {
-      el.removeEventListener("scroll", sync);
-      window.removeEventListener("resize", sync);
-    };
-  }, []);
-
-  const go = (dir: number) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const card = el.firstElementChild as HTMLElement | null;
-    const step = card ? card.offsetWidth + 32 : el.clientWidth * 0.8;
-    el.scrollBy({ left: dir * step, behavior: "smooth" });
-  };
-
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse") return;
-    const el = trackRef.current;
-    if (!el) return;
-    drag.current = { active: true, startX: e.clientX, startLeft: el.scrollLeft, moved: false };
-  };
-
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!drag.current.active) return;
-    const el = trackRef.current;
-    if (!el) return;
-    const dx = e.clientX - drag.current.startX;
-    if (Math.abs(dx) > 4) {
-      drag.current.moved = true;
-      el.style.userSelect = "none";
-      window.getSelection()?.removeAllRanges();
-      el.scrollLeft = drag.current.startLeft - dx;
-    }
-  };
-
-  const endDrag = () => {
-    drag.current.active = false;
-    const el = trackRef.current;
-    if (el) el.style.userSelect = "";
-  };
-
-  const onClickCapture = (e: React.MouseEvent) => {
-    if (drag.current.moved) {
-      e.preventDefault();
-      e.stopPropagation();
-      drag.current.moved = false;
-    }
-  };
+  const { trackRef, atStart, atEnd, go, carouselProps } = useCarouselTrack(32);
 
   return (
     <section id="projects" className="relative section-pad">
@@ -573,35 +630,18 @@ function Projects() {
             </SectionTitle>
           </div>
 
-          <div className="hidden md:flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              aria-label="Previous project"
-              onClick={() => go(-1)}
-              disabled={atStart}
-              className="grid h-11 w-11 place-items-center border border-gold/40 text-gold transition-all duration-300 hover:bg-gold hover:text-navy-deep disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-gold"
-            >
-              <ChevronLeft size={18} strokeWidth={1.5} />
-            </button>
-            <button
-              type="button"
-              aria-label="Next project"
-              onClick={() => go(1)}
-              disabled={atEnd}
-              className="grid h-11 w-11 place-items-center border border-gold/40 text-gold transition-all duration-300 hover:bg-gold hover:text-navy-deep disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-gold"
-            >
-              <ChevronRight size={18} strokeWidth={1.5} />
-            </button>
-          </div>
+          <CarouselArrows
+            label="project"
+            atStart={atStart}
+            atEnd={atEnd}
+            onPrev={() => go(-1)}
+            onNext={() => go(1)}
+          />
         </div>
 
         <div
           ref={trackRef}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={endDrag}
-          onPointerLeave={endDrag}
-          onClickCapture={onClickCapture}
+          {...carouselProps}
           className="no-scrollbar flex snap-x snap-mandatory gap-8 overflow-x-auto pb-2 cursor-grab active:cursor-grabbing"
         >
           {projects.map((p, i) => (
@@ -746,25 +786,42 @@ function Team() {
     { role: "Vice President", name: "Alexandr Saharov", linkedin: "https://www.linkedin.com/in/alexandr-saharov-48a532319/", photo: alexandrPhoto },
     { role: "Head of Financial Advisory", name: "Denys Suk", linkedin: "https://www.linkedin.com/in/denys-suk-727b6839a/", photo: denysPhoto },
     { role: "Analyst", name: "Nohamin Melesse", linkedin: "https://www.linkedin.com/in/nohaminmelesse/", photo: nohaminPhoto },
+    { role: "M&A Analyst", name: "Konrad Magda", linkedin: "#", photo: konradPhoto },
   ];
+
+  const { trackRef, atStart, atEnd, go, carouselProps } = useCarouselTrack(24);
+
   return (
     <section id="team" className="section-pad">
       <div className="mx-auto max-w-7xl px-6 lg:px-10">
-        <div className="max-w-3xl mb-16">
-          <Eyebrow>Leadership</Eyebrow>
-          <SectionTitle>
-            The <span className="italic text-gold-gradient">Team</span>
-          </SectionTitle>
+        <div className="flex items-end justify-between gap-8 mb-16">
+          <div className="max-w-3xl">
+            <Eyebrow>Leadership</Eyebrow>
+            <SectionTitle>
+              The <span className="italic text-gold-gradient">Team</span>
+            </SectionTitle>
+          </div>
+          <CarouselArrows
+            label="team member"
+            atStart={atStart}
+            atEnd={atEnd}
+            onPrev={() => go(-1)}
+            onNext={() => go(1)}
+          />
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div
+          ref={trackRef}
+          {...carouselProps}
+          className="no-scrollbar flex snap-x snap-mandatory gap-6 overflow-x-auto pb-2 cursor-grab active:cursor-grabbing"
+        >
           {members.map((m, i) => (
             <motion.div
-              key={m.role}
+              key={m.name}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.6, delay: i * 0.07 }}
-              className="group relative border border-gold/20 bg-gradient-to-b from-navy to-navy-deep overflow-hidden"
+              className="group relative shrink-0 grow-0 basis-[80%] sm:basis-[calc(50%_-_0.75rem)] lg:basis-[calc(25%_-_1.125rem)] snap-start border border-gold/20 bg-gradient-to-b from-navy to-navy-deep overflow-hidden"
             >
               <div className="aspect-[4/5] relative bg-navy-deep flex items-center justify-center overflow-hidden">
                 <div className="absolute inset-0 grid-overlay opacity-30" />
